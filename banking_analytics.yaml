@@ -1,0 +1,50 @@
+# banking_analytics.yaml
+name: banking_performance_model
+description: "Comprehensive model for analyzing customers, deposits, and loan portfolios."
+
+tables:
+  # --- CORE HUB ---
+  - name: customers
+    base_table: BANKING_ANALYTICS.CORE.DIM_CUSTOMER
+    description: "The primary directory of bank clients."
+    synonyms: ["clients", "account holders", "members"]
+    columns:
+      - name: cust_id
+        description: "Unique identifier for the customer."
+      - name: customer_name
+        synonyms: ["client name", "full name"]
+
+  # --- DEPOSITS SPOKE ---
+  - name: transactions
+    base_table: BANKING_ANALYTICS.DEPOSITS.TRANSACTIONS
+    description: "Detailed log of all deposit account activities."
+    synonyms: ["ledger", "account activity", "banking history"]
+    measures:
+      - name: total_transaction_amount
+        expr: amount
+        agg: sum
+        description: "The total volume of money moved."
+
+  # --- LOAN SPOKE ---
+  - name: loan_repayments
+    base_table: BANKING_ANALYTICS.LOAN.FACT_LOAN_REPAYMENT
+    description: "History of EMI and principal payments made by borrowers."
+    synonyms: ["EMI payments", "loan installments"]
+    measures:
+      - name: total_repaid
+        expr: payment_amount
+        agg: sum
+
+# --- THE GLUE (JOINS) ---
+relationships:
+  - name: customer_to_transactions
+    left_table: customers
+    right_table: transactions
+    join_on: "customers.cust_id = transactions.cust_id"
+    relationship_type: one_to_many
+
+  - name: customer_to_repayments
+    left_table: customers
+    right_table: loan_repayments
+    join_on: "customers.cust_id = loan_repayments.cust_id"
+    relationship_type: one_to_many
