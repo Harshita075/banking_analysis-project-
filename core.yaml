@@ -1,0 +1,460 @@
+name: banking_analytics_core
+description: "Semantic model for core banking dimensions including customers, branches, employees, products, and dates"
+
+# Semantic Hints for Natural Language Understanding
+semantic_hints:
+  - "Customer segment includes categories like Premium, Mass, HNI (High Net Worth Individual), and Corporate"
+  - "Branch types include Main Branch, Regional Office, and ATM Kiosk"
+  - "When users ask about 'clients' they mean customers"
+  - "When users ask about 'locations' or 'offices' they mean branches"
+  - "Product types include Savings, Current, Fixed Deposit, Home Loan, Personal Loan"
+
+tables:
+  - name: customers
+    description: "Customer master data containing demographics, contact information, and segmentation. Use this table when analyzing customer profiles, geographic distribution, or customer segments."
+    base_table:
+      database: BANKING_ANALYTICS
+      schema: CORE
+      table: DIM_CUSTOMER
+    dimensions:
+      - name: customer_key
+        expr: CUSTOMER_KEY
+        data_type: NUMBER
+        unique: true
+        description: "Surrogate key for customer dimension"
+      - name: customer_id
+        expr: CUSTOMER_ID
+        data_type: VARCHAR
+        unique: true
+        description: "Natural business key for customer"
+      - name: customer_name
+        synonyms: ["client name", "account holder", "name", "full name"]
+        expr: FULL_NAME
+        data_type: VARCHAR
+        description: "Full name of the customer"
+        sample_values: ["John Smith", "Jane Doe", "Rajesh Kumar"]
+      - name: customer_segment
+        synonyms: ["segment", "client type", "tier", "category"]
+        expr: CUSTOMER_SEGMENT
+        data_type: VARCHAR
+        is_enum: true
+        description: "Customer classification based on relationship value"
+        sample_values: ["Premium", "Mass", "HNI", "Corporate", "SME"]
+      - name: address
+        expr: ADDRESS
+        data_type: VARCHAR
+        description: "Street address of customer"
+      - name: city
+        synonyms: ["town", "location"]
+        expr: CITY
+        data_type: VARCHAR
+        description: "City where customer resides"
+        sample_values: ["Mumbai", "Delhi", "Bangalore", "Chennai"]
+      - name: state
+        synonyms: ["province", "region"]
+        expr: STATE
+        data_type: VARCHAR
+        description: "State or province"
+        sample_values: ["Maharashtra", "Karnataka", "Tamil Nadu"]
+      - name: phone
+        synonyms: ["mobile", "contact number", "telephone"]
+        expr: PHONE
+        data_type: VARCHAR
+      - name: email
+        synonyms: ["email address", "e-mail"]
+        expr: EMAIL
+        data_type: VARCHAR
+      - name: date_of_birth
+        synonyms: ["DOB", "birth date"]
+        expr: DATE_OF_BIRTH
+        data_type: DATE
+      - name: gender
+        expr: GENDER
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Male", "Female", "Other"]
+      - name: occupation
+        synonyms: ["job", "profession"]
+        expr: OCCUPATION
+        data_type: VARCHAR
+      - name: income_bracket
+        synonyms: ["income level", "salary range"]
+        expr: INCOME_BRACKET
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["0-5L", "5-10L", "10-25L", "25L+"]
+    metrics:
+      - name: customer_count
+        synonyms: ["number of customers", "total customers", "client count"]
+        description: "Total count of customers"
+        expr: COUNT(DISTINCT CUSTOMER_KEY)
+      - name: customers_by_segment
+        description: "Customer distribution across segments"
+        expr: COUNT(DISTINCT CUSTOMER_KEY)
+        default_aggregation: count_distinct
+
+  - name: branches
+    description: "Bank branch and office locations. Use this table for geographic analysis, branch performance comparison, or location-based queries."
+    base_table:
+      database: BANKING_ANALYTICS
+      schema: CORE
+      table: DIM_BRANCH
+    dimensions:
+      - name: branch_key
+        expr: BRANCH_KEY
+        data_type: NUMBER
+        unique: true
+        description: "Surrogate key for branch dimension"
+      - name: branch_code
+        synonyms: ["branch id", "office code"]
+        expr: BRANCH_CODE
+        data_type: VARCHAR
+        unique: true
+        description: "Unique branch identifier code"
+        sample_values: ["BR001", "BR002", "HQ001"]
+      - name: branch_name
+        synonyms: ["branch", "office", "location name"]
+        expr: BRANCH_NAME
+        data_type: VARCHAR
+        description: "Name of the branch"
+        sample_values: ["Mumbai Main Branch", "Delhi Central", "Bangalore Electronic City"]
+      - name: branch_type
+        synonyms: ["office type", "branch category"]
+        expr: BRANCH_TYPE
+        data_type: VARCHAR
+        is_enum: true
+        description: "Classification of branch"
+        sample_values: ["Main Branch", "Regional Office", "Extension Counter", "ATM Kiosk"]
+      - name: address
+        expr: ADDRESS
+        data_type: VARCHAR
+      - name: city
+        synonyms: ["branch city", "town"]
+        expr: CITY
+        data_type: VARCHAR
+        sample_values: ["Mumbai", "Delhi", "Bangalore"]
+      - name: state
+        synonyms: ["branch state", "province"]
+        expr: STATE
+        data_type: VARCHAR
+      - name: region
+        synonyms: ["zone", "territory"]
+        expr: REGION
+        data_type: VARCHAR
+        is_enum: true
+        description: "Geographic region grouping"
+        sample_values: ["North", "South", "East", "West", "Central"]
+      - name: manager_name
+        synonyms: ["branch manager", "head"]
+        expr: MANAGER_NAME
+        data_type: VARCHAR
+      - name: phone
+        synonyms: ["branch phone", "contact"]
+        expr: PHONE
+        data_type: VARCHAR
+      - name: opening_date
+        synonyms: ["established date", "start date"]
+        expr: OPENING_DATE
+        data_type: DATE
+      - name: is_active
+        synonyms: ["active status"]
+        expr: IS_ACTIVE
+        data_type: BOOLEAN
+    metrics:
+      - name: branch_count
+        synonyms: ["number of branches", "total branches", "office count"]
+        description: "Total count of branches"
+        expr: COUNT(DISTINCT BRANCH_KEY)
+      - name: active_branch_count
+        description: "Count of active branches"
+        expr: COUNT(DISTINCT CASE WHEN IS_ACTIVE THEN BRANCH_KEY END)
+
+  - name: employees
+    description: "Bank employee information including roles, departments, and assignments. Use for HR analysis, staffing queries, or employee performance tracking."
+    base_table:
+      database: BANKING_ANALYTICS
+      schema: CORE
+      table: DIM_EMPLOYEE
+    dimensions:
+      - name: employee_key
+        expr: EMPLOYEE_KEY
+        data_type: NUMBER
+        unique: true
+      - name: employee_id
+        synonyms: ["emp id", "staff id"]
+        expr: EMPLOYEE_ID
+        data_type: VARCHAR
+        unique: true
+        description: "Unique employee identifier"
+      - name: employee_name
+        synonyms: ["name", "staff name", "emp name"]
+        expr: FULL_NAME
+        data_type: VARCHAR
+      - name: department
+        synonyms: ["dept", "division"]
+        expr: DEPARTMENT
+        data_type: VARCHAR
+        is_enum: true
+        description: "Department the employee belongs to"
+        sample_values: ["Operations", "Retail Banking", "Corporate Banking", "IT", "HR", "Risk"]
+      - name: designation
+        synonyms: ["role", "title", "position", "job title"]
+        expr: DESIGNATION
+        data_type: VARCHAR
+        description: "Job designation or title"
+        sample_values: ["Manager", "Officer", "Clerk", "VP", "AVP"]
+      - name: branch_code
+        expr: BRANCH_CODE
+        data_type: VARCHAR
+        description: "Branch where employee is assigned"
+      - name: email
+        expr: EMAIL
+        data_type: VARCHAR
+      - name: hire_date
+        synonyms: ["joining date", "start date", "date of joining"]
+        expr: HIRE_DATE
+        data_type: DATE
+      - name: status
+        synonyms: ["employment status"]
+        expr: STATUS
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Active", "Inactive", "On Leave", "Resigned"]
+    metrics:
+      - name: employee_count
+        synonyms: ["headcount", "staff count", "number of employees"]
+        description: "Total count of employees"
+        expr: COUNT(DISTINCT EMPLOYEE_KEY)
+      - name: active_employees
+        description: "Count of active employees"
+        expr: COUNT(DISTINCT CASE WHEN STATUS = 'Active' THEN EMPLOYEE_KEY END)
+
+  - name: products
+    description: "Banking products and services offered. Use for product analysis, interest rate comparison, or product portfolio queries."
+    base_table:
+      database: BANKING_ANALYTICS
+      schema: CORE
+      table: DIM_PRODUCT
+    dimensions:
+      - name: product_key
+        expr: PRODUCT_KEY
+        data_type: NUMBER
+        unique: true
+      - name: product_code
+        synonyms: ["product id"]
+        expr: PRODUCT_CODE
+        data_type: VARCHAR
+        unique: true
+      - name: product_name
+        synonyms: ["product", "scheme", "offering"]
+        expr: PRODUCT_NAME
+        data_type: VARCHAR
+        description: "Name of the banking product"
+        sample_values: ["Savings Account", "Fixed Deposit", "Home Loan", "Personal Loan", "Current Account"]
+      - name: product_type
+        synonyms: ["product category", "type"]
+        expr: PRODUCT_TYPE
+        data_type: VARCHAR
+        is_enum: true
+        description: "Category of product"
+        sample_values: ["Deposit", "Loan", "Investment", "Insurance"]
+      - name: description
+        synonyms: ["product description", "details"]
+        expr: DESCRIPTION
+        data_type: VARCHAR
+      - name: interest_rate
+        synonyms: ["rate", "ROI", "rate of interest"]
+        expr: INTEREST_RATE
+        data_type: NUMBER
+        description: "Annual interest rate as percentage"
+      - name: min_limit
+        synonyms: ["minimum amount", "min balance"]
+        expr: MIN_LIMIT
+        data_type: NUMBER
+      - name: max_limit
+        synonyms: ["maximum amount", "max limit"]
+        expr: MAX_LIMIT
+        data_type: NUMBER
+      - name: is_active
+        expr: IS_ACTIVE
+        data_type: BOOLEAN
+      - name: launch_date
+        synonyms: ["start date", "introduced date"]
+        expr: LAUNCH_DATE
+        data_type: DATE
+    metrics:
+      - name: product_count
+        synonyms: ["number of products", "total products"]
+        description: "Total count of products"
+        expr: COUNT(DISTINCT PRODUCT_KEY)
+      - name: avg_interest_rate
+        synonyms: ["average rate"]
+        description: "Average interest rate across products"
+        expr: AVG(INTEREST_RATE)
+
+  - name: dates
+    description: "Date dimension for time-based analysis. Join with fact tables using date keys for temporal queries, trend analysis, and period comparisons."
+    base_table:
+      database: BANKING_ANALYTICS
+      schema: CORE
+      table: DIM_DATE
+    time_dimensions:
+      - name: date_key
+        expr: DATE_KEY
+        data_type: NUMBER
+        unique: true
+        description: "Numeric date key in YYYYMMDD format"
+      - name: full_date
+        synonyms: ["date", "calendar date"]
+        expr: FULL_DATE
+        data_type: DATE
+        description: "Full calendar date"
+      - name: day_name
+        synonyms: ["weekday", "day of week"]
+        expr: DAY_NAME
+        data_type: VARCHAR
+        sample_values: ["Monday", "Tuesday", "Wednesday"]
+      - name: day_of_month
+        synonyms: ["day"]
+        expr: DAY_OF_MONTH
+        data_type: NUMBER
+      - name: day_of_week
+        expr: DAY_OF_WEEK
+        data_type: NUMBER
+      - name: day_of_year
+        expr: DAY_OF_YEAR
+        data_type: NUMBER
+      - name: week_of_year
+        synonyms: ["week number", "week"]
+        expr: WEEK_OF_YEAR
+        data_type: NUMBER
+      - name: month_name
+        synonyms: ["month"]
+        expr: MONTH_NAME
+        data_type: VARCHAR
+        sample_values: ["January", "February", "March"]
+      - name: month_number
+        expr: MONTH_NUMBER
+        data_type: NUMBER
+      - name: quarter_name
+        synonyms: ["quarter", "qtr"]
+        expr: QUARTER_NAME
+        data_type: VARCHAR
+        sample_values: ["Q1", "Q2", "Q3", "Q4"]
+      - name: year
+        synonyms: ["calendar year", "yr"]
+        expr: YEAR
+        data_type: NUMBER
+      - name: is_weekend
+        synonyms: ["weekend"]
+        expr: IS_WEEKEND
+        data_type: BOOLEAN
+      - name: is_holiday
+        synonyms: ["holiday"]
+        expr: IS_HOLIDAY
+        data_type: BOOLEAN
+      - name: fiscal_year
+        synonyms: ["FY"]
+        expr: FISCAL_YEAR
+        data_type: NUMBER
+      - name: fiscal_quarter
+        synonyms: ["fiscal qtr"]
+        expr: FISCAL_QUARTER
+        data_type: VARCHAR
+
+  - name: status_master
+    description: "Reference table for status codes and their meanings across the banking system."
+    base_table:
+      database: BANKING_ANALYTICS
+      schema: CORE
+      table: DIM_STATUS_MASTER
+    dimensions:
+      - name: status_key
+        expr: STATUS_KEY
+        data_type: NUMBER
+        unique: true
+      - name: status_code
+        synonyms: ["code"]
+        expr: STATUS_CODE
+        data_type: VARCHAR
+      - name: status_name
+        synonyms: ["status", "status value"]
+        expr: STATUS_NAME
+        data_type: VARCHAR
+        sample_values: ["Active", "Closed", "Pending", "Approved", "Rejected"]
+      - name: status_category
+        synonyms: ["category", "type"]
+        expr: STATUS_CATEGORY
+        data_type: VARCHAR
+        is_enum: true
+        sample_values: ["Account", "Loan", "Application", "Employee"]
+      - name: description
+        expr: DESCRIPTION
+        data_type: VARCHAR
+      - name: display_order
+        expr: DISPLAY_ORDER
+        data_type: NUMBER
+      - name: is_active
+        expr: IS_ACTIVE
+        data_type: BOOLEAN
+
+# Relationships
+relationships:
+  - name: employees_to_branches
+    left_table: employees
+    right_table: branches
+    relationship_columns:
+      - left_column: branch_code
+        right_column: branch_code
+    relationship_type: many_to_one
+    description: "Each employee is assigned to one branch"
+
+# Verified Queries with Semantic Hints
+verified_queries:
+  - name: customers_by_segment
+    question: "How many customers are in each segment?"
+    use_as_onboarding_question: true
+    verified_at: 1708956800
+    verified_by: admin
+    sql: |
+      SELECT CUSTOMER_SEGMENT, COUNT(*) as customer_count
+      FROM BANKING_ANALYTICS.CORE.DIM_CUSTOMER
+      GROUP BY CUSTOMER_SEGMENT
+      ORDER BY customer_count DESC
+
+  - name: branches_by_region
+    question: "Show me branches by region"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT REGION, COUNT(*) as branch_count
+      FROM BANKING_ANALYTICS.CORE.DIM_BRANCH
+      WHERE IS_ACTIVE = TRUE
+      GROUP BY REGION
+      ORDER BY branch_count DESC
+
+  - name: employees_by_department
+    question: "How many employees are in each department?"
+    use_as_onboarding_question: true
+    sql: |
+      SELECT DEPARTMENT, COUNT(*) as headcount
+      FROM BANKING_ANALYTICS.CORE.DIM_EMPLOYEE
+      WHERE STATUS = 'Active'
+      GROUP BY DEPARTMENT
+      ORDER BY headcount DESC
+
+  - name: product_interest_rates
+    question: "What are the interest rates for each product?"
+    sql: |
+      SELECT PRODUCT_NAME, PRODUCT_TYPE, INTEREST_RATE
+      FROM BANKING_ANALYTICS.CORE.DIM_PRODUCT
+      WHERE IS_ACTIVE = TRUE
+      ORDER BY PRODUCT_TYPE, INTEREST_RATE DESC
+
+  - name: customers_by_city
+    question: "Which cities have the most customers?"
+    sql: |
+      SELECT CITY, COUNT(*) as customer_count
+      FROM BANKING_ANALYTICS.CORE.DIM_CUSTOMER
+      GROUP BY CITY
+      ORDER BY customer_count DESC
+      LIMIT 10
